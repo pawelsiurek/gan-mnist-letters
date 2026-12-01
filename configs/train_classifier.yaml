@@ -1,0 +1,20 @@
+seed: 42
+
+data:
+  root: data/raw
+  batch_size: 128
+  num_workers: 2
+
+model:
+  channels: 32
+  hidden_size: 128
+  dropout: 0.3
+
+train:
+  epochs: 8
+  lr: 0.001
+  lr_step_epochs: 5
+  lr_step_factor: 0.1
+
+output:
+  dir: outputs/classifier
