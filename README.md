@@ -68,7 +68,7 @@ Because Colab gets the code from GitHub, every change has to be pushed before it
 
 A small CNN (**configs/train_classifier.yaml**, 8 epochs, about 2.6 minutes per epoch on CPU) reaches **94.9% test accuracy** on EMNIST Letters, close to the about 95% ceiling of this dataset. The weakest letters are **i** (74%), **l** (77%), **g** (83%) and **q** (89%), because EMNIST merges upper- and lowercase letters (I and l, g and q look almost the same).
 
-The classifier is used to evaluate the GANs on 10,000 generated letters:
+The classifier is used to evaluate the GANs on 10,000 generated letters in **notebooks/04_evaluate_basic_gan.ipynb** (several experiments can be compared at once):
 - **Confident:** percentage of generated letters the classifier recognizes with confidence above 90% (goal: above 90%)
 - **Most / least frequent:** how often the most and the least frequent letter was generated (a perfectly balanced generator gives about 385 per letter)
 
@@ -79,6 +79,11 @@ The classifier is used to evaluate the GANs on 10,000 generated letters:
     - epochs: 30
     - confident: **49.7%**, mean confidence: 0.81
     - most / least frequent: p 904 / m 37
+- **v2a (deeper generator)** - **configs/train_basic_gan_v2a.yaml**
+    - change: **extra_generator_layer: true** (one more stride-1 layer at 7x7, generator 0.78M → 1.19M parameters)
+    - epochs: 30
+    - confident: **46.3%**, mean confidence: 0.80
+    - most / least frequent: y 713 / m 76
 
 ### Basic GAN v1 (grade 3.0, baseline)
 
@@ -93,26 +98,51 @@ Trained for 30 epochs on CPU (about 4 minutes per epoch) with **configs/train_ba
 
 **Predicted letters of 10,000 generated images** (red line: perfectly balanced generator):
 
-![Basic GAN v1 class histogram](docs/images/basic_gan_01122026/class_histogram.png)
+![Basic GAN v1 class histogram](docs/images/basic_gan_v1_01122026/class_histogram.png)
 
 **Generated letters** (8x8 grid, the same 64 random noise vectors after every epoch, so the grids can be compared):
 
 **Epoch 1**
 
-![Basic GAN samples after epoch 1](docs/images/basic_gan_01122026/epoch_001.png)
+![Basic GAN samples after epoch 1](docs/images/basic_gan_v1_01122026/epoch_001.png)
 
 **Epoch 10**
 
-![Basic GAN samples after epoch 10](docs/images/basic_gan_01122026/epoch_010.png)
+![Basic GAN samples after epoch 10](docs/images/basic_gan_v1_01122026/epoch_010.png)
 
 **Epoch 30 (last)**
 
-![Basic GAN samples after epoch 30](docs/images/basic_gan_01122026/epoch_030.png)
+![Basic GAN samples after epoch 30](docs/images/basic_gan_v1_01122026/epoch_030.png)
 
-Grids from all epochs: **docs/images/basic_gan_01122026/**
+Grids from all epochs: **docs/images/basic_gan_v1_01122026/**
 
 **Loss curves:**
 
-![Basic GAN loss curves](docs/images/basic_gan_01122026/loss.png)
+![Basic GAN loss curves](docs/images/basic_gan_v1_01122026/loss.png)
 
-**Next steps:** an improved basic GAN (deeper generator, dropout in the discriminator, label smoothing), compared with v1 using the classifier.
+### Basic GAN v2a (deeper generator)
+
+Trained for 30 epochs on a Colab T4 GPU (about 22 seconds per epoch) with **configs/train_basic_gan_v2a.yaml**. The only change compared to v1 is one extra layer in the generator.
+
+**The deeper generator makes the letters more varied, but not more readable:**
+- **the training is balanced**: the discriminator loss slowly goes up (0.40 after epoch 1, 0.65 after epoch 30) and the generator loss goes down (3.0 → 2.3), so the discriminator no longer dominates like in v1
+- **readability stays about the same**: 46.3% of the generated letters are recognized with confidence above 90% (v1: 49.7%)
+- **much less mode collapse**: only **m**, **s** and **z** are generated less than half as often as they should be (v1: d, i, m, s, t, w, z), and the most frequent letter appears 713 times instead of 904
+- the same holds for the readable letters only: in v1 the classifier was confident about only 1 **s**, 2 **i** and 7 **m**, in v2a all letters are present among the confident ones (the rarest are **i**, **l** and **m**, which are also the hardest letters for the classifier)
+- the rising discriminator loss suggests that now the **discriminator is becoming too weak** to push the generator towards cleaner letters
+
+**Predicted letters of 10,000 generated images** (red line: perfectly balanced generator):
+
+![Basic GAN v2a class histogram](docs/images/basic_gan_v2a_01122026/class_histogram.png)
+
+**Epoch 30 (last)** (the noise vectors are different from v1, so the grids cannot be compared image by image):
+
+![Basic GAN v2a samples after epoch 30](docs/images/basic_gan_v2a_01122026/epoch_030.png)
+
+Grids from all epochs: **docs/images/basic_gan_v2a_01122026/**
+
+**Loss curves:**
+
+![Basic GAN v2a loss curves](docs/images/basic_gan_v2a_01122026/loss.png)
+
+**Next steps:** v2b, the next change on top of v2a, compared with v1 and v2a using the classifier.
