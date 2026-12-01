@@ -136,10 +136,12 @@ def main():
             real_images = real_images.to(device)
             batch_size = real_images.size(0)
 
-            real_targets = torch.ones(batch_size, 1, device=device)
+            real_targets = torch.full((batch_size, 1), train_config["real_label"], device=device)
             fake_targets = torch.zeros(batch_size, 1, device=device)
+            generator_targets = torch.ones(batch_size, 1, device=device)
 
-            # Discriminator step: real images should get 1, generated images should get 0.
+            # Discriminator step: real images should get real_label (1, or e.g. 0.9 with label smoothing),
+            # generated images should get 0.
             noise = torch.randn(batch_size, latent_dim, device=device)
             fake_images = generator(noise)
 
@@ -153,7 +155,7 @@ def main():
 
             # Generator step: generated images should fool the discriminator into predicting 1.
             fake_output = discriminator(fake_images)
-            generator_loss = loss_fn(fake_output, real_targets)
+            generator_loss = loss_fn(fake_output, generator_targets)
 
             generator_optimizer.zero_grad()
             generator_loss.backward()

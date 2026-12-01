@@ -29,7 +29,7 @@ Rules:
 - **No hard-coded hyperparameters** in the training script, everything goes to the YAML config
 - **Training is always started from the notebook** (or from the command line), the notebook only calls the training script and shows results, it does not contain the training logic
 - **Keep the code simple and readable**, so that everyone in the team can explain it
-- **One config file per experiment** (e.g. **configs/train_basic_gan_v1.yaml**, **configs/train_basic_gan_v2a.yaml**): to try new parameters, copy the config of the last experiment to a new file and change it there. **Never edit a config that was already trained**, so we always know exactly which parameters gave which results. New experiments are added to the table in **Results**
+- **One config file per experiment** (e.g. **configs/train_basic_gan_v1.yaml**, **configs/train_basic_gan_v2a.yaml**): to try new parameters, copy the config of the last experiment to a new file and change it there. **Never edit a config that was already trained**, so we always know exactly which parameters gave which results. New experiments are added to the list in **Results**
 
 ## Running notebooks on Google Colab from VS Code
 
@@ -84,6 +84,11 @@ The classifier is used to evaluate the GANs on 10,000 generated letters in **not
     - epochs: 30
     - confident: **46.3%**, mean confidence: 0.80
     - most / least frequent: y 713 / m 76
+- **v2b (deeper generator and discriminator)** - **configs/train_basic_gan_v2b.yaml**
+    - change: v2a + **extra_discriminator_layer: true** (the same kind of layer in the discriminator, discriminator 0.14M → 0.55M parameters)
+    - epochs: 30
+    - confident: **55.5%**, mean confidence: 0.84
+    - most / least frequent: r 580 / d 199, **no letter is generated less than half as often as it should be**
 
 ### Basic GAN v1 (grade 3.0, baseline)
 
@@ -145,4 +150,33 @@ Grids from all epochs: **docs/images/basic_gan_v2a_01122026/**
 
 ![Basic GAN v2a loss curves](docs/images/basic_gan_v2a_01122026/loss.png)
 
-**Next steps:** v2b, the next change on top of v2a, compared with v1 and v2a using the classifier.
+### Basic GAN v2b (deeper generator and discriminator)
+
+Trained for 30 epochs on a Colab T4 GPU (about 42 seconds per epoch) with **configs/train_basic_gan_v2b.yaml**. The only change compared to v2a is one extra layer in the discriminator, so both networks are deeper than in v1.
+
+**v2b is the best basic GAN so far, both in readability and in diversity:**
+- **readability:** 55.5% of the generated letters are recognized with confidence above 90% (v1: 49.7%, v2a: 46.3%, real EMNIST letters: 85.8%)
+- **diversity:** the most frequent letter appears 580 times and the least frequent one 199 times (v1: 904 / 37), and no letter is generated less than half as often as it should be
+- letters that v1 almost never generated are now among the clearest ones: the most confident examples are mostly **w** and **z**
+- the stronger discriminator is a better teacher: it no longer lets blobs through, so the generator has to learn real shapes for every letter
+- **the losses look like v1** (discriminator 0.29 → 0.15, generator 5.5 → 4.8, with occasional spikes such as discriminator 2.7 / generator 15.7 in a single batch), even though the letters are much better, which shows that GAN losses do not measure the quality of the images
+
+**Predicted letters of 10,000 generated images, v1 vs. v2a vs. v2b** (light bars: all letters, dark bars: letters recognized with confidence above 90%):
+
+![Basic GAN v1, v2a and v2b class histograms](docs/images/basic_gan_v2b_01122026/class_histogram_v1_v2a_v2b.png)
+
+**Most confident (top two rows) and least confident (bottom two rows) letters:**
+
+![Basic GAN v2b most and least confident letters](docs/images/basic_gan_v2b_01122026/most_least_confident.png)
+
+**Epoch 30 (last):**
+
+![Basic GAN v2b samples after epoch 30](docs/images/basic_gan_v2b_01122026/epoch_030.png)
+
+Grids from all epochs: **docs/images/basic_gan_v2b_01122026/**
+
+**Loss curves:**
+
+![Basic GAN v2b loss curves](docs/images/basic_gan_v2b_01122026/loss.png)
+
+**Next steps:** v2c = v2b + one-sided label smoothing (real label 0.9), to keep the discriminator from becoming overconfident, as its loss keeps going down like in v1.
