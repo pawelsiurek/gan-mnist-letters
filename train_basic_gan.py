@@ -8,6 +8,7 @@ Usage:
 import argparse
 import os
 import shutil
+import sys
 
 import matplotlib
 matplotlib.use("Agg")
@@ -17,6 +18,7 @@ import torch.nn as nn
 import yaml
 from torch.utils.data import DataLoader
 from torchvision.utils import save_image
+from tqdm import tqdm
 
 from data.emnist import EMNISTLetters, denormalize
 from models.basic_gan import build_basic_gan
@@ -36,9 +38,11 @@ def load_config(path):
 
 
 def save_loss_plot(history, path):
+    epochs = range(1, len(history["generator_loss"]) + 1)
+
     plt.figure(figsize=(8, 4))
-    plt.plot(history["generator_loss"], label="generator")
-    plt.plot(history["discriminator_loss"], label="discriminator")
+    plt.plot(epochs, history["generator_loss"], label="generator")
+    plt.plot(epochs, history["discriminator_loss"], label="discriminator")
     plt.xlabel("epoch")
     plt.ylabel("loss")
     plt.legend()
@@ -65,6 +69,13 @@ def main():
     torch.manual_seed(config["seed"])
     device = "cuda" if torch.cuda.is_available() else "cpu"
     print("Device:", device)
+
+    emnist_file = os.path.join(data_config["root"], "EMNIST", "raw", "emnist-letters-train-images-idx3-ubyte")
+    if os.path.exists(emnist_file):
+        print("EMNIST Letters found in", data_config["root"])
+    else:
+        print("EMNIST Letters not found in", data_config["root"])
+        print("Downloading (about 0.5 GB) and extracting, this can take a few minutes...")
 
     dataset = EMNISTLetters(root=data_config["root"], train=True)
     dataloader = DataLoader(
@@ -105,6 +116,7 @@ def main():
         print("Resumed from epoch", start_epoch)
 
     for epoch in range(start_epoch, train_config["epochs"]):
+        current_epoch = epoch + 1
         generator.train()
         discriminator.train()
 
@@ -112,7 +124,15 @@ def main():
         discriminator_loss_sum = 0.0
         num_batches = 0
 
-        for real_images, _ in dataloader:
+        # The progress bar refreshes every 10 seconds, so the notebook output does not get flooded.
+        progress_bar = tqdm(
+            dataloader,
+            desc=f"Epoch {current_epoch}/{train_config['epochs']}",
+            file=sys.stdout,
+            mininterval=10,
+        )
+
+        for real_images, _ in progress_bar:
             real_images = real_images.to(device)
             batch_size = real_images.size(0)
 
@@ -139,16 +159,24 @@ def main():
             generator_loss.backward()
             generator_optimizer.step()
 
-            generator_loss_sum += generator_loss.item()
-            discriminator_loss_sum += discriminator_loss.item()
+            generator_loss_value = generator_loss.item()
+            discriminator_loss_value = discriminator_loss.item()
+
+            generator_loss_sum += generator_loss_value
+            discriminator_loss_sum += discriminator_loss_value
             num_batches += 1
+
+            progress_bar.set_postfix(
+                generator_loss=f"{generator_loss_value:.3f}",
+                discriminator_loss=f"{discriminator_loss_value:.3f}",
+                refresh=False,
+            )
 
         generator_loss_mean = generator_loss_sum / num_batches
         discriminator_loss_mean = discriminator_loss_sum / num_batches
         history["generator_loss"].append(generator_loss_mean)
         history["discriminator_loss"].append(discriminator_loss_mean)
 
-        current_epoch = epoch + 1
         print(f"Epoch {current_epoch}/{train_config['epochs']}  "
               f"generator loss: {generator_loss_mean:.4f}  discriminator loss: {discriminator_loss_mean:.4f}")
 
