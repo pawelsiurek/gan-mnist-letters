@@ -1,8 +1,8 @@
 """Train a basic (unconditional) GAN on EMNIST Letters.
 
 Usage:
-    python train_basic_gan.py --config configs/train_basic_gan.yaml
-    python train_basic_gan.py --config configs/train_basic_gan.yaml --output_dir /content/drive/MyDrive/gan-mnist-letters/basic_gan
+    python train_basic_gan.py --config configs/train_basic_gan_v1.yaml
+    python train_basic_gan.py --config configs/train_basic_gan_v1.yaml --output_dir /content/drive/MyDrive/gan-mnist-letters/basic_gan_v1
 """
 
 import argparse

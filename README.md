@@ -29,6 +29,7 @@ Rules:
 - **No hard-coded hyperparameters** in the training script, everything goes to the YAML config
 - **Training is always started from the notebook** (or from the command line), the notebook only calls the training script and shows results, it does not contain the training logic
 - **Keep the code simple and readable**, so that everyone in the team can explain it
+- **One config file per experiment** (e.g. **configs/train_basic_gan_v1.yaml**, **configs/train_basic_gan_v2a.yaml**): to try new parameters, copy the config of the last experiment to a new file and change it there. **Never edit a config that was already trained**, so we always know exactly which parameters gave which results. New experiments are added to the table in **Results**
 
 ## Running notebooks on Google Colab from VS Code
 
@@ -63,15 +64,36 @@ Because Colab gets the code from GitHub, every change has to be pushed before it
 
 ## Results
 
-### Basic GAN (grade 3.0, baseline)
+### Classifier
 
-Trained for 30 epochs on CPU (about 4 minutes per epoch) with **configs/train_basic_gan.yaml**.
+A small CNN (**configs/train_classifier.yaml**, 8 epochs, about 2.6 minutes per epoch on CPU) reaches **94.9% test accuracy** on EMNIST Letters, close to the about 95% ceiling of this dataset. The weakest letters are **i** (74%), **l** (77%), **g** (83%) and **q** (89%), because EMNIST merges upper- and lowercase letters (I and l, g and q look almost the same).
+
+The classifier is used to evaluate the GANs on 10,000 generated letters:
+- **Confident:** percentage of generated letters the classifier recognizes with confidence above 90% (goal: above 90%)
+- **Most / least frequent:** how often the most and the least frequent letter was generated (a perfectly balanced generator gives about 385 per letter)
+
+### Basic GAN experiments
+
+- **v1 (baseline)** - **configs/train_basic_gan_v1.yaml**
+    - change: none
+    - epochs: 30
+    - confident: **49.7%**, mean confidence: 0.81
+    - most / least frequent: p 904 / m 37
+
+### Basic GAN v1 (grade 3.0, baseline)
+
+Trained for 30 epochs on CPU (about 4 minutes per epoch) with **configs/train_basic_gan_v1.yaml**.
 
 **With the current model and parameters the discriminator wins:**
 - the discriminator loss goes down and stays low (0.24 after epoch 1, 0.15 after epoch 30), so it separates real and generated letters easily
 - the generator loss keeps going up (2.9 after epoch 1, 4.6 after epoch 30), so the generator gets a weaker and weaker learning signal
 - **training plateaus at around epoch 10**, after that the generated letters do not improve much
-- there is **no mode collapse**: the generated letters are varied, but some of them are distorted or look like a mix of two letters
+- only **half of the generated letters (49.7%)** are recognized by the classifier with confidence above 90%, the rest are distorted or look like a mix of two letters
+- there is **partial mode collapse**: all 26 letters are generated, but very unevenly, simple shapes like **p**, **r**, **c**, **x** are generated much too often and complex ones like **m**, **s**, **z**, **t** almost never
+
+**Predicted letters of 10,000 generated images** (red line: perfectly balanced generator):
+
+![Basic GAN v1 class histogram](docs/images/basic_gan_01122026/class_histogram.png)
 
 **Generated letters** (8x8 grid, the same 64 random noise vectors after every epoch, so the grids can be compared):
 
@@ -93,4 +115,4 @@ Grids from all epochs: **docs/images/basic_gan_01122026/**
 
 ![Basic GAN loss curves](docs/images/basic_gan_01122026/loss.png)
 
-**Next steps:** an EMNIST classifier for measuring the quality of generated letters, then an improved basic GAN (deeper generator, dropout in the discriminator, label smoothing).
+**Next steps:** an improved basic GAN (deeper generator, dropout in the discriminator, label smoothing), compared with v1 using the classifier.
