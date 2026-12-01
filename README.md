@@ -69,7 +69,7 @@ Because Colab gets the code from GitHub, every change has to be pushed before it
 A small CNN (**configs/train_classifier.yaml**, 8 epochs, about 2.6 minutes per epoch on CPU) reaches **94.9% test accuracy** on EMNIST Letters, close to the about 95% ceiling of this dataset. The weakest letters are **i** (74%), **l** (77%), **g** (83%) and **q** (89%), because EMNIST merges upper- and lowercase letters (I and l, g and q look almost the same).
 
 The classifier is used to evaluate the GANs on 10,000 generated letters in **notebooks/04_evaluate_basic_gan.ipynb** (several experiments can be compared at once):
-- **Confident:** percentage of generated letters the classifier recognizes with confidence above 90% (goal: above 90%)
+- **Confident:** percentage of generated letters the classifier recognizes with confidence above 90% (real EMNIST letters: 85.8%, so this is the best a perfect generator can get)
 - **Most / least frequent:** how often the most and the least frequent letter was generated (a perfectly balanced generator gives about 385 per letter)
 
 ### Basic GAN experiments

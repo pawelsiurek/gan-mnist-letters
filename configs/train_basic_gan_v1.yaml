@@ -9,6 +9,7 @@ model:
   latent_dim: 100
   channels: 64
   extra_generator_layer: false
+  extra_discriminator_layer: false
 
 train:
   epochs: 30
