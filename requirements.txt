@@ -1,0 +1,12 @@
+# Core
+torch>=2.2
+torchvision>=0.17
+numpy>=1.26
+
+# Config, logging, plots
+pyyaml>=6.0
+tqdm>=4.66
+matplotlib>=3.8
+
+# Notebooks (local kernel / VS Code)
+ipykernel>=6.29
