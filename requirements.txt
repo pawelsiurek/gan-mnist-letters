@@ -2,6 +2,7 @@
 torch>=2.2
 torchvision>=0.17
 numpy>=1.26
+scikit-image>=0.22
 
 # Config, logging, plots
 pyyaml>=6.0
