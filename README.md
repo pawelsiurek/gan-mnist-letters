@@ -4,7 +4,9 @@ Deep Learning course project: a GAN that generates handwritten letters, trained 
 
 ## Setup (local)
 
-Requires Python 3.11.
+Requires Python 3.11 or newer.
+
+Windows:
 
 ```
 py -3.11 -m venv .venv
@@ -12,7 +14,16 @@ py -3.11 -m venv .venv
 pip install -r requirements.txt
 ```
 
+macOS:
+
+```
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
 - If PowerShell blocks the activation script, run **Set-ExecutionPolicy -Scope CurrentUser RemoteSigned** once
+- On a MacBook with an Apple Silicon chip (M1 or newer) training automatically uses the GPU (**mps**)
 - In VS Code select **.venv** as the Python interpreter and notebook kernel
 - The first run downloads EMNIST (about 0.5 GB) to **data/raw**
 
@@ -23,7 +34,11 @@ When researching or trying out new models, **please keep the current file struct
 1. **models/name.py** - builds the model, with a single function **build_name()** (e.g. **models/basic_gan.py** with **build_basic_gan()**)
 2. **configs/train_name.yaml** - all training settings: data, model size, epochs, learning rates, checkpoints, outputs
 3. **train_name.py** - reads the YAML config, builds the model and contains the training loop
-4. **notebooks/NN_train_name.ipynb** - runs the training script (locally or on Colab) and shows the results
+4. **notebooks/name/NN_train_name.ipynb** - runs the training script (locally or on Colab) and shows the results
+
+Notebooks are grouped by stage of the project:
+- **notebooks/basic_gan/** - data exploration (01), basic GAN (02), classifier (03), basic GAN evaluation (04)
+- **notebooks/conditional_gan/** - conditional GAN training (05), evaluation (06) and generating a chosen letter or text (07)
 
 Rules:
 - **No hard-coded hyperparameters** in the training script, everything goes to the YAML config
@@ -35,7 +50,7 @@ Rules:
 
 Training notebooks can run on a Colab GPU directly from VS Code (Google Colab extension):
 
-1. Open a notebook, e.g. **notebooks/02_train_basic_gan.ipynb**
+1. Open a notebook, e.g. **notebooks/basic_gan/02_train_basic_gan.ipynb**
 2. Click **Select Kernel** (top right) → **Colab** → **New Colab Server**
 3. Sign in with your Google account and choose a runtime type: **GPU (T4)** for training
 4. Run the notebook from the top
@@ -68,7 +83,7 @@ Because Colab gets the code from GitHub, every change has to be pushed before it
 
 A small CNN (**configs/train_classifier.yaml**, 8 epochs, about 2.6 minutes per epoch on CPU) reaches **94.9% test accuracy** on EMNIST Letters, close to the about 95% ceiling of this dataset. The weakest letters are **i** (74%), **l** (77%), **g** (83%) and **q** (89%), because EMNIST merges upper- and lowercase letters (I and l, g and q look almost the same).
 
-The classifier is used to evaluate the GANs on 10,000 generated letters in **notebooks/04_evaluate_basic_gan.ipynb** (several experiments can be compared at once):
+The classifier is used to evaluate the GANs on 10,000 generated letters in **notebooks/basic_gan/04_evaluate_basic_gan.ipynb** (several experiments can be compared at once):
 - **Confident:** percentage of generated letters the classifier recognizes with confidence above 90% (real EMNIST letters: 85.8%, so this is the best a perfect generator can get)
 - **Most / least frequent:** how often the most and the least frequent letter was generated (a perfectly balanced generator gives about 385 per letter)
 
@@ -180,3 +195,26 @@ Grids from all epochs: **docs/images/basic_gan_v2b_01122026/**
 ![Basic GAN v2b loss curves](docs/images/basic_gan_v2b_01122026/loss.png)
 
 **Next steps:** v2c = v2b + one-sided label smoothing (real label 0.9), to keep the discriminator from becoming overconfident, as its loss keeps going down like in v1.
+
+### Conditional GAN (grade 4.0)
+
+The user chooses a letter and the generator draws it (**notebooks/conditional_gan/07_generate_letters.ipynb**, also a whole text, e.g. "hello world").
+
+**How it works** (**models/conditional_gan.py**, **train_conditional_gan.py**):
+- every letter has a **learned embedding**, a vector of **embedding_dim** numbers that is trained together with the GAN
+- the generator gets the random noise joined with the embedding of the letter: the embedding says **which** letter, the noise says **how** it is written (with **latent_dim: 0** there is no noise and the generator can draw only one image per letter)
+- the discriminator gets the letter as a learned 28x28 label map next to the image, so it rejects letters that look real but are not the requested letter
+- the rest of both networks is the same as in the best basic GAN (**v2b**)
+
+**Evaluation** (**notebooks/conditional_gan/06_evaluate_conditional_gan.ipynb**): every experiment generates 400 images of every letter and the classifier checks whether it sees the requested letter (**accuracy**). Skeletonized letters are compared with real skeletonized letters, because the classifier was trained on original letters. The notebook also plots the learned embeddings (PCA to 2D for more than 2 numbers).
+
+**Experiments** - embedding size and skeletonizing (every letter thinned to a 1-pixel skeleton and thickened again to the same stroke width, **stroke_radius: 1** gives about 3 pixels):
+
+| Experiment | Config | Embedding size | Skeletonized | Accuracy | Real letters |
+|---|---|---|---|---|---|
+| emb2 | **configs/train_conditional_gan_emb2.yaml** | 2 | no | not trained yet | |
+| emb10 | **configs/train_conditional_gan_emb10.yaml** | 10 | no | not trained yet | |
+| emb50 | **configs/train_conditional_gan_emb50.yaml** | 50 | no | not trained yet | |
+| emb2_skeleton | **configs/train_conditional_gan_emb2_skeleton.yaml** | 2 | yes | not trained yet | |
+| emb10_skeleton | **configs/train_conditional_gan_emb10_skeleton.yaml** | 10 | yes | not trained yet | |
+| emb50_skeleton | **configs/train_conditional_gan_emb50_skeleton.yaml** | 50 | yes | not trained yet | |
