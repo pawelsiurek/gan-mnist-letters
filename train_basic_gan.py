@@ -31,6 +31,15 @@ def parse_args():
     return parser.parse_args()
 
 
+def get_device():
+    """Use an NVIDIA GPU (e.g. Colab) or an Apple Silicon GPU (MacBook) if there is one, otherwise the CPU."""
+    if torch.cuda.is_available():
+        return "cuda"
+    if torch.backends.mps.is_available():
+        return "mps"
+    return "cpu"
+
+
 def load_config(path):
     with open(path) as file:
         config = yaml.safe_load(file)
@@ -67,7 +76,7 @@ def main():
     shutil.copy(args.config, os.path.join(output_dir, "config.yaml"))
 
     torch.manual_seed(config["seed"])
-    device = "cuda" if torch.cuda.is_available() else "cpu"
+    device = get_device()
     print("Device:", device)
 
     emnist_file = os.path.join(data_config["root"], "EMNIST", "raw", "emnist-letters-train-images-idx3-ubyte")

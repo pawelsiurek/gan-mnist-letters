@@ -1,0 +1,30 @@
+seed: 42
+
+data:
+  root: data/raw
+  batch_size: 128
+  num_workers: 2
+  skeletonize: false
+  stroke_radius: 1
+
+model:
+  latent_dim: 100
+  embedding_dim: 10
+  channels: 64
+  extra_generator_layer: true
+  extra_discriminator_layer: true
+
+train:
+  epochs: 30
+  lr_generator: 0.0002
+  lr_discriminator: 0.0002
+  real_label: 1.0
+  beta1: 0.5
+  beta2: 0.999
+  checkpoint_every: 5
+  resume: true
+
+output:
+  dir: outputs/conditional_gan_emb10
+  sample_every: 1
+  samples_per_letter: 8
