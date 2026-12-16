@@ -39,6 +39,7 @@ When researching or trying out new models, **please keep the current file struct
 Notebooks are grouped by stage of the project:
 - **notebooks/basic_gan/** - data exploration (01), basic GAN (02), classifier (03), basic GAN evaluation (04)
 - **notebooks/conditional_gan/** - conditional GAN training (05), evaluation (06) and generating a chosen letter or text (07)
+- **notebooks/one_shot_gan/** - one-shot GAN training for all embedding sizes (08), comparison of the sizes (09) and generating a new letter from one example (10)
 
 Rules:
 - **No hard-coded hyperparameters** in the training script, everything goes to the YAML config
@@ -212,9 +213,56 @@ The user chooses a letter and the generator draws it (**notebooks/conditional_ga
 
 | Experiment | Config | Embedding size | Skeletonized | Accuracy | Real letters |
 |---|---|---|---|---|---|
-| emb2 | **configs/train_conditional_gan_emb2.yaml** | 2 | no | not trained yet | |
-| emb10 | **configs/train_conditional_gan_emb10.yaml** | 10 | no | not trained yet | |
-| emb50 | **configs/train_conditional_gan_emb50.yaml** | 50 | no | not trained yet | |
-| emb2_skeleton | **configs/train_conditional_gan_emb2_skeleton.yaml** | 2 | yes | not trained yet | |
-| emb10_skeleton | **configs/train_conditional_gan_emb10_skeleton.yaml** | 10 | yes | not trained yet | |
-| emb50_skeleton | **configs/train_conditional_gan_emb50_skeleton.yaml** | 50 | yes | not trained yet | |
+| emb2 | **configs/train_conditional_gan_emb2.yaml** | 2 | no | 72.4% | 94.9% |
+| emb10 | **configs/train_conditional_gan_emb10.yaml** | 10 | no | 93.3% | 94.9% |
+| emb50 | **configs/train_conditional_gan_emb50.yaml** | 50 | no | **94.2%** | 94.9% |
+| emb2_skeleton | **configs/train_conditional_gan_emb2_skeleton.yaml** | 2 | yes | 47.9% | 88.3% |
+| emb10_skeleton | **configs/train_conditional_gan_emb10_skeleton.yaml** | 10 | yes | 77.3% | 88.3% |
+| emb50_skeleton | **configs/train_conditional_gan_emb50_skeleton.yaml** | 50 | yes | 73.7% | 88.3% |
+
+- **2 numbers per letter are not enough:** some letters are always drawn as a different one (400 of 400 **a** look like **q**, 400 of 400 **d** like **j**)
+- **10 and 50 numbers are almost equal** and close to real letters, each size was trained only once, so the difference of 0.9 points is not reliable
+- **skeletonizing does not help:** the accuracy is lower for every size, also compared with real skeletonized letters, and in emb50_skeleton some letters (**b**, **t**, **s**) fail completely
+
+### One-shot GAN (grade 5.0)
+
+The GAN draws a letter that **was not in its training data**, from **one example image** given at generation time (**notebooks/one_shot_gan/10_generate_from_one_example.ipynb**).
+
+**How it works** (**models/one_shot_gan.py**, **train_one_shot_gan.py**):
+- the conditional GAN has a table with one embedding per letter, so a new letter has no embedding. Here an **encoder** (a small CNN) replaces the table and turns the example image into an embedding of **embedding_dim** numbers
+- the generator gets the random noise joined with the embedding, like in the conditional GAN. The encoder is trained together with the generator
+- the discriminator gets the example as a second image channel. It learns that three kinds of pairs are different: a real image with an example of the same letter (real), a generated image with its example (fake) and a real image with an example of another letter (fake)
+- **k**, **r** and **s** are **held out**: removed from the training data, used only for testing. There is no fine-tuning on the new letter
+- the classifier knows all 26 letters, but it is used only for measuring
+
+**Choosing the design** (embedding size 50, only 6 epochs, one run each, 100 test examples x 4 images per letter):
+
+| Variant | Config | Seen letters | Held-out letters | k / r / s |
+|---|---|---|---|---|
+| plain: two random images of a letter | **configs/train_one_shot_gan_design_plain.yaml** | 47.9% | 7.0% | 5 / 15 / 1% |
+| + turned letters | **configs/train_one_shot_gan_design_turned.yaml** | 41.2% | 9.8% | 6 / 6 / 17% |
+| + similar example | **configs/train_one_shot_gan_design_similar.yaml** | 66.6% | 29.2% | 33 / 38 / 17% |
+| + similar example + pixel loss | removed from the code | 63.7% | 22.0% | 25 / 37 / 4% |
+| + similar example + turned letters + pixel loss | removed from the code | 67.6% | 50.4% | 46 / 63 / 42% |
+| **+ similar example + turned letters (chosen)** | **configs/train_one_shot_gan_design_similar_turned.yaml** | 66.1% | **56.2%** | 52 / 52 / 64% |
+
+- **plain fails on new letters:** the encoder only recognizes the known letters, so it turns **s** into **g** and **k** into **x** or **h**
+- **similar example:** EMNIST mixes upper- and lowercase, so two random images of one letter can have different shapes (G and g). Now the example is the most similar one of 32 random images of the same letter
+- **turned letters:** half of the training pairs are rotated or mirrored. A turned letter is a new shape, so the encoder learns to describe shapes instead of memorizing 23 letters. It helps a lot, but only together with similar examples
+- **pixel loss** (average difference between the generated image and the target, weight 10) did not help, so it was removed to keep the code simple
+- **limitation:** the design was chosen by looking at **k**, **r** and **s**, so the final result on these letters can be slightly too optimistic
+- in these tests 44% of the pairs were turned, the final code turns exactly half of them on average
+
+**Held-out letters after 6 epochs** (rows: k, r, s, first column: the example; from left to right: plain, similar, similar + turned):
+
+![One-shot GAN design variants](docs/images/one_shot_gan_design_16122026/held_out_letters.png)
+
+**Experiments** - embedding sizes 2, 5, 10, 50 and 200, everything else is the same. Every size is trained with two seeds (**configs/train_one_shot_gan_embN_seed1.yaml** and **..._seed2.yaml**), because one GAN training can be lucky or unlucky. Results from **notebooks/one_shot_gan/09_evaluate_one_shot_gan.ipynb**:
+
+| Embedding size | Seen letters (seed 1 / 2) | Held-out letters (seed 1 / 2) |
+|---|---|---|
+| 2 | not trained yet | |
+| 5 | not trained yet | |
+| 10 | not trained yet | |
+| 50 | not trained yet | |
+| 200 | not trained yet | |
