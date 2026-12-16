@@ -259,10 +259,50 @@ The GAN draws a letter that **was not in its training data**, from **one example
 
 **Experiments** - embedding sizes 2, 5, 10, 50 and 200, everything else is the same. Every size is trained with two seeds (**configs/train_one_shot_gan_embN_seed1.yaml** and **..._seed2.yaml**), because one GAN training can be lucky or unlucky. Results from **notebooks/one_shot_gan/09_evaluate_one_shot_gan.ipynb**:
 
-| Embedding size | Seen letters (seed 1 / 2) | Held-out letters (seed 1 / 2) |
-|---|---|---|
-| 2 | not trained yet | |
-| 5 | not trained yet | |
-| 10 | not trained yet | |
-| 50 | not trained yet | |
-| 200 | not trained yet | |
+| Embedding size | Seen letters (seed 1 / 2) | Held-out letters (seed 1 / 2) | Held-out, average |
+|---|---|---|---|
+| 2 | 29.1% / 26.9% | 0.1% / 3.6% | 1.8% |
+| 5 | 66.8% / 66.8% | 27.4% / 16.2% | 21.8% |
+| 10 | 74.3% / 72.2% | 46.6% / 42.8% | 44.7% |
+| 50 | 73.6% / 72.9% | 55.9% / 59.3% | 57.6% |
+| 200 | 73.6% / 74.5% | 66.9% / 59.9% | **63.4%** |
+| real letters | 94.5% | 98.2% | 98.2% |
+
+**Accuracy for different embedding sizes** (small points: every seed separately):
+
+![Accuracy for different embedding sizes](docs/images/one_shot_gan_16122026/embedding_size_accuracy.png)
+
+**One example of the unseen letter k and 12 images generated from it by every embedding size** (green frame: the classifier sees **k**, red: a different letter). This is only one example, the accuracy above is measured on 100 examples of every letter:
+
+![One example with every embedding size](docs/images/one_shot_gan_16122026/one_example.png)
+
+**The alphabet from every embedding size** (orange: held-out letters):
+
+![Alphabet from every embedding size](docs/images/one_shot_gan_16122026/alphabet.png)
+
+**Every held-out letter separately:**
+
+![Accuracy of every held-out letter](docs/images/one_shot_gan_16122026/held_out_letters_accuracy.png)
+
+**Copying and variety:**
+
+![Copying and variety](docs/images/one_shot_gan_16122026/copying_and_variety.png)
+
+**Embeddings from the encoder:**
+
+![Embeddings from the encoder](docs/images/one_shot_gan_16122026/embeddings_pca.png)
+
+**Conclusions:**
+- **A new letter needs a bigger embedding than a known one.** Accuracy on seen letters stops growing at size 10 (about 73%), but on held-out letters it keeps growing: 2% → 22% → 45% → 58% → 63% for sizes 2, 5, 10, 50, 200. A few numbers are enough to tell 23 known letters apart, but describing a new shape takes more
+- **Size 2 fails:** the discriminator wins from the beginning (its loss is close to 0) and new letters are replaced by known ones, e.g. **k** by **x**
+- **Up to size 50 the differences are reliable, between 50 and 200 they are not:** for sizes up to 50 the gaps between sizes are bigger than between two seeds. For 50 and 200 the closest seeds are almost equal (59.3% and 59.9%), so more seeds would be needed to say that 200 is really better
+- **The GAN does not copy the example:** the generated images differ from the example by 0.12-0.13 for sizes 10-200 (two random real images of the same letter: 0.19)
+- **Size 200 gives less variety:** images generated from one example differ by 0.053, for sizes 10 and 50 by 0.087. A possible reason is that a big embedding already describes the style of the example, so the generator uses the noise less
+- **Size 50 is the best compromise:** accuracy close to size 200, but more varied images. Size 200 is the best if only the accuracy matters
+- **s** is the easiest new letter (83% for size 200), **k** (51%) and **r** (56%) are harder. The most common mistakes are similar shapes: **k** → **x** or **h**, **r** → **p** or **t**
+- **The price of the encoder:** on seen letters the one-shot GAN (about 73%) is worse than the conditional GAN (about 93%). Its task is harder: it has to read the letter from one, sometimes unclear, image instead of getting its number
+
+**Limitations:**
+- only two seeds per size and only three held-out letters
+- the design was chosen by looking at the same letters **k**, **r** and **s**, so their results can be slightly too optimistic
+- new letters are still far from real ones (63% vs. 98%)
