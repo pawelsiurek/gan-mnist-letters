@@ -2,7 +2,6 @@
 
 Usage:
     python train_basic_gan.py --config configs/train_basic_gan_v1.yaml
-    python train_basic_gan.py --config configs/train_basic_gan_v1.yaml --output_dir /content/drive/MyDrive/gan-mnist-letters/basic_gan_v1
 """
 
 import argparse
@@ -32,7 +31,7 @@ def parse_args():
 
 
 def get_device():
-    """Use an NVIDIA GPU (e.g. Colab) or an Apple Silicon GPU (MacBook) if there is one, otherwise the CPU."""
+    """Use an NVIDIA GPU or an Apple Silicon GPU (MacBook) if there is one, otherwise the CPU."""
     if torch.cuda.is_available():
         return "cuda"
     if torch.backends.mps.is_available():

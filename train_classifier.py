@@ -33,7 +33,7 @@ def parse_args():
 
 
 def get_device():
-    """Use an NVIDIA GPU (e.g. Colab) or an Apple Silicon GPU (MacBook) if there is one, otherwise the CPU."""
+    """Use an NVIDIA GPU or an Apple Silicon GPU (MacBook) if there is one, otherwise the CPU."""
     if torch.cuda.is_available():
         return "cuda"
     if torch.backends.mps.is_available():
